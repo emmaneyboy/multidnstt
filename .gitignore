@@ -1,0 +1,38 @@
+# build results
+[Bb]in/
+!/bin/
+/bin/*
+!/bin/dnstt-client.exe
+!/bin/hev-socks5-tunnel.exe
+!/bin/wintun.dll
+[Oo]bj/
+[Oo]ut/
+artifacts/
+publish/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+.vscode/
+
+# test coverage
+coverage*.json
+coverage*.xml
+*.trx
+TestResults/
+
+# NuGet
+*.nupkg
+local-packages/
+
+# logs and local configuration produced at runtime
+*.log
+logs/
+
+# OS noise
+Thumbs.db
+Desktop.ini
+.DS_Store

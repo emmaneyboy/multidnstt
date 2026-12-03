@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>MultiDnstt.Core</RootNamespace>
+    <AssemblyName>MultiDnstt.Core</AssemblyName>
+    <UseWPF>false</UseWPF>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MultiDnstt.Tests" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <PackageReference Include="Tmds.Ssh" Version="0.26.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Tmds.Ssh's transitive API baseline analyzer is for maintaining its public library API. -->
+  <Target Name="RemoveTransitivePublicApiAnalyzer" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'Microsoft.CodeAnalysis.PublicApiAnalyzers' Or
+                                                  '%(Analyzer.Filename)' == 'Microsoft.CodeAnalysis.PublicApiAnalyzers.CodeFixes'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

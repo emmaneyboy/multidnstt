@@ -1,0 +1,382 @@
+PROJECT: Multi-Clone SlowDNS Desktop Client
+
+1. Technology Stack
+
+Build a native Windows desktop application using:
+
+- Programming language: C#
+- GUI framework: WPF (Windows Presentation Foundation)
+- Target framework: .NET 10 LTS
+- Target Framework Moniker: net10.0-windows
+- Architecture: MVVM
+- GUI styling: MaterialDesignInXamlToolkit
+- Logging: Serilog
+- Configuration: System.Text.Json
+- Dependency injection: Microsoft.Extensions.Hosting
+- Background operations: Asynchronous tasks and hosted services
+- Target operating systems: Windows 10 and Windows 11
+- Target architecture: Windows x64
+- Distribution: Self-contained Windows x64 application
+
+IMPORTANT:
+
+- Use .NET 10 exclusively.
+- Do not target .NET 11.
+- Do not use Python, Electron, WinForms or a web-based GUI.
+- Ensure all NuGet dependencies are compatible with .NET 10 and WPF.
+
+2. Core Tunnel Architecture
+
+The application must support multiple independent DNSTT + SSH connections operating simultaneously.
+
+The number of clones must be configurable by the user.
+
+Default clone count: 8.
+Minimum clone count: 1.
+Maximum clone count: 64.
+
+Eight must be the default starting value, not a fixed limit.
+
+Each clone must have:
+
+1. Its own DNSTT client process.
+2. Its own DNSTT configuration.
+3. Its own SSH authentication session.
+4. Its own SSH username and password credentials, where supported by the provider.
+5. Its own local forwarding endpoint.
+6. Its own process identifier.
+7. Its own connection status.
+8. Its own latency measurement.
+9. Its own health monitoring.
+10. Its own reconnection mechanism.
+
+Clones must operate independently.
+
+Failure of one clone must not automatically terminate healthy clones.
+
+Do not simulate multiple clones by starting multiple processes that share one SSH session. Each clone must establish a genuinely independent tunnel and SSH authentication session.
+
+3. Tunnel and Load-Balancing Architecture
+
+The required traffic architecture is:
+
+DNSTT Clone 1 + SSH Session 1 ─┐
+DNSTT Clone 2 + SSH Session 2 ─┤
+DNSTT Clone 3 + SSH Session 3 ─┤
+DNSTT Clone 4 + SSH Session 4 ─┤
+...                            ├── SOCKS5 Load Balancer
+DNSTT Clone N + SSH Session N ─┘
+|
+v
+127.0.0.1:10808
+|
+v
+tun2socks
+|
+v
+Wintun Adapter
+|
+v
+Windows Network
+
+Requirements:
+
+- Every clone must expose an independently usable forwarding endpoint.
+- Build a central SOCKS5 load balancer.
+- The SOCKS5 listener must use 127.0.0.1:10808.
+- Use round-robin as the default balancing strategy.
+- Distribute new SOCKS5 TCP sessions across healthy clones.
+- Skip disconnected or unhealthy clones.
+- Preserve connection affinity: one TCP connection must remain assigned to its original clone.
+- Track active connections per clone.
+- Automatically remove failed clones from the balancing pool.
+- Automatically reintegrate recovered clones.
+- Support configurable balancing strategies in the future.
+
+Do not assume DNSTT automatically creates SOCKS5 endpoints. Verify the actual DNSTT-to-SSH forwarding mechanism and implement the correct forwarding layer.
+
+Do not distribute individual packets from one TCP connection across different SSH tunnels.
+
+4. SOCKS5 Load Balancer
+
+Implement a real SOCKS5 proxy supporting CONNECT requests.
+
+Requirements:
+
+- Listen on 127.0.0.1:10808.
+- Support multiple concurrent client connections.
+- Assign new connections to healthy clone endpoints.
+- Implement round-robin balancing.
+- Track active sessions.
+- Handle clone disconnections.
+- Handle client disconnections.
+- Release unused resources.
+- Support configurable connection limits.
+- Support connection timeouts.
+- Handle failures without crashing the listener.
+
+The load balancer must not be a placeholder or simple port-forwarding implementation.
+
+5. tun2socks and Wintun Integration
+
+After the SOCKS5 load balancer is ready:
+
+1. Initialize the Wintun adapter.
+2. Configure the virtual interface.
+3. Configure the adapter IP address and MTU.
+4. Start tun2socks.
+5. Configure tun2socks to use 127.0.0.1:10808 as its SOCKS5 upstream.
+6. Configure Windows routing.
+7. Verify end-to-end traffic forwarding.
+
+Support:
+
+- Full-tunnel routing.
+- Optional split-tunnel routing.
+- DNS configuration.
+- IPv4.
+- Explicit IPv6 handling and leak prevention.
+- Automatic route cleanup.
+- DNS restoration.
+- Adapter cleanup.
+
+Save the original network configuration before making changes.
+
+Implement safe disconnect and emergency cleanup.
+
+Prevent routing loops by ensuring the DNSTT tunnel's own transport traffic can still reach its DNS resolver outside the virtual tunnel.
+
+6. Connection Manager
+
+Create a central ConnectionManager responsible for:
+
+- Starting configured clones.
+- Tracking individual clone states.
+- Waiting for tunnel readiness.
+- Starting the load balancer when usable endpoints exist.
+- Starting tun2socks after the SOCKS5 listener is ready.
+- Monitoring the complete connection chain.
+- Detecting unexpected process termination.
+- Restarting failed clones.
+- Stopping components in the correct order.
+
+Use explicit connection states:
+
+- Stopped
+- Starting
+- Connecting
+- Authenticating
+- Connected
+- Reconnecting
+- Auth Failed
+- DNS Failed
+- SSH Failed
+- Tunnel Failed
+- Stopping
+
+Authentication failures must not enter endless retry loops.
+
+Temporary network failures should use configurable retry intervals and exponential backoff.
+
+7. GUI Design
+
+Build a modern, professional dark-themed WPF VPN-style interface.
+
+Navigation:
+
+- Dashboard
+- Configuration
+- Clone Manager
+- Load Balancer
+- DNS Resolver
+- Network Settings
+- Profiles
+- Logs
+- Settings
+- About
+
+Dashboard must display:
+
+- Overall connection status.
+- Configured clone count.
+- Healthy clone count.
+- Failed clone count.
+- Active SSH sessions.
+- Aggregate download speed.
+- Aggregate upload speed.
+- Latency.
+- Connection uptime.
+- SOCKS5 listener status.
+- Wintun adapter status.
+
+Clone Manager must display each clone separately:
+
+- Clone ID.
+- DNSTT process status.
+- SSH authentication status.
+- Local forwarding port.
+- Latency.
+- Active connection count.
+- Last error.
+- Reconnection count.
+
+Allow users to increase or decrease the clone count without modifying source code.
+
+8. Configuration and Profiles
+
+Support configuration fields for:
+
+- DNSTT nameserver/domain.
+- DNS resolver.
+- SSH hostname or IP.
+- SSH port.
+- SSH username.
+- SSH password.
+- Public key or other authentication material required by the provider.
+- Local forwarding ports.
+- Clone count.
+- Load-balancing strategy.
+- Connection timeout.
+- Reconnection interval.
+- MTU.
+- tun2socks settings.
+
+Allow users to:
+
+- Create profiles.
+- Save profiles.
+- Edit profiles.
+- Delete profiles.
+- Import configurations.
+- Export configurations.
+- Switch between profiles.
+
+Never hardcode provider credentials.
+
+Protect stored passwords using Windows DPAPI or Windows Credential Manager.
+
+9. Logging and Diagnostics
+
+Provide separate logs for:
+
+- Each DNSTT clone.
+- Each SSH authentication session.
+- SOCKS5 load balancer.
+- tun2socks.
+- Wintun.
+- Windows network configuration.
+
+Use asynchronous process output handling.
+
+Never create redirected stdout/stderr pipes without reading them.
+
+Allow logs to be viewed inside the GUI and saved to disk.
+
+Show meaningful errors without crashing the application.
+
+10. Code Architecture
+
+Separate the application into independent services:
+
+- DnsttService
+- SshSessionService
+- CloneManager
+- SocksLoadBalancer
+- Tun2SocksService
+- WintunService
+- NetworkConfigurationService
+- ConnectionManager
+- HealthMonitor
+- ConfigurationService
+- LoggingService
+
+Use interfaces, dependency injection and MVVM.
+
+Keep long-running operations outside the WPF UI thread.
+
+Use CancellationToken for shutdown and cleanup.
+
+11. Project Configuration
+
+Use the following project configuration as the starting point:
+
+<PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+</PropertyGroup>Do not enable aggressive trimming without testing WPF compatibility and all dependencies.
+
+12. External Tunnel Binaries
+
+The application must support external binaries:
+
+- dnstt-client.exe
+- tun2socks.exe
+- wintun.dll
+
+Place them in a dedicated application bin directory.
+
+Do not rewrite these tools unnecessarily.
+
+Inspect their actual command-line arguments and supported functionality before integrating them.
+
+Do not invent unsupported command-line arguments.
+
+13. Development and Testing Sequence
+
+Build incrementally.
+
+Phase 1: Create the .NET 10 WPF project and GUI shell.
+
+Phase 2: Implement configuration management and profiles.
+
+Phase 3: Implement one DNSTT clone with independent SSH authentication.
+
+Phase 4: Implement configurable multi-clone management.
+
+Phase 5: Implement the SOCKS5 load balancer on port 10808.
+
+Phase 6: Verify independent clone authentication and connection distribution.
+
+Phase 7: Integrate tun2socks.
+
+Phase 8: Integrate Wintun and Windows routing.
+
+Phase 9: Implement health monitoring and automatic reconnection.
+
+Phase 10: Complete the GUI, diagnostics and packaging.
+
+Test each phase before proceeding.
+
+14. Delivery Requirements
+
+Deliver:
+
+- Complete Visual Studio solution.
+- All C# source files.
+- All WPF XAML files.
+- Dependency and NuGet package configuration.
+- Example configuration using dummy credentials.
+- Build instructions.
+- GitHub Actions workflow for Windows x64.
+- Self-contained .NET 10 release build.
+- Troubleshooting documentation.
+
+Ensure the application can be built from a clean checkout.
+
+15. Critical Restrictions
+
+- Do not replace the multi-clone architecture with one DNSTT connection.
+- Do not replace independent SSH sessions with a shared SSH session.
+- Do not remove the SOCKS5 load balancer.
+- Do not change the SOCKS5 listening port from 10808.
+- Do not start tun2socks before the load balancer is ready.
+- Do not report Connected merely because DNSTT processes have started.
+- Do not hardcode eight clones as the maximum.
+- Do not change the requested architecture without explaining the technical reason and obtaining approval.
+
+Prioritize reliability, correct networking, independent clone management, secure credential storage and safe cleanup over visual effects.

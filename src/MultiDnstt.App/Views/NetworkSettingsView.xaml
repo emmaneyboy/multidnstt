@@ -1,0 +1,112 @@
+<UserControl x:Class="MultiDnstt.App.Views.NetworkSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:MultiDnstt.App.ViewModels"
+             d:DataContext="{d:DesignInstance Type=vm:NetworkSettingsViewModel}"
+             mc:Ignorable="d">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Network Settings" Style="{StaticResource PageTitle}" />
+                    <TextBlock Style="{StaticResource PageSubtitle}"
+                               Text="Wintun adapter, routing mode, DNS and IPv6 policy. Changes are applied on the next connect; the original configuration is captured first and restored on disconnect." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Content="Verify now" Command="{Binding VerifyCommand}"
+                            Style="{StaticResource OutlineButton}" Margin="0,0,10,0" />
+                    <Button Content="Restore network" Command="{Binding RestoreCommand}"
+                            Style="{StaticResource OutlineButton}" Margin="0,0,10,0" />
+                    <Button Content="Save" Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="ROUTING" Style="{StaticResource StatLabel}" Margin="0,0,0,6" />
+
+                        <TextBlock Text="Mode" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Draft.Mode}" />
+                        <TextBlock FontSize="{DynamicResource CaptionTextSize}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="FullTunnel adds IPv4 routes for Internet traffic. SplitTunnel uses the CIDR list. SocksOnly leaves Windows routing untouched." />
+
+                        <TextBlock Text="SplitTunnel CIDRs (comma separated)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding SplitRoutesInput, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="MTU" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.Mtu, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Text="IPv6 policy" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding Ipv6Modes}" SelectedItem="{Binding Draft.Ipv6}" />
+                        <TextBlock FontSize="{DynamicResource CaptionTextSize}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Block stops outbound IPv6 with Windows Firewall. Tunnel routes IPv6 through Wintun; Allow leaves it on Windows' normal routes." />
+
+                        <TextBlock Text="Forwarding check IP address" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.VerificationAddress, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="Forwarding check TCP port" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.VerificationPort, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock FontSize="{DynamicResource CaptionTextSize}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Use a TCP endpoint reachable from the SSH server, such as 1.1.1.1:443. In routed modes, the check must go through Wintun." />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="ADAPTER AND DNS" Style="{StaticResource StatLabel}" Margin="0,0,0,6" />
+                        <TextBlock Text="Tunnel IPv4 address" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.TunnelAddress, UpdateSourceTrigger=PropertyChanged}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Prefix length" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding Draft.TunnelPrefixLength, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Tunnel gateway" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding Draft.TunnelGateway, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Tunnel DNS servers (comma separated)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding DnsInput, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock FontSize="{DynamicResource CaptionTextSize}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Use resolver IPs that accept TCP port 53 through SSH. Leave empty to use the existing Windows DNS servers outside the tunnel." />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Text="HEV-SOCKS5-TUNNEL" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="Log level" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Width="150" HorizontalAlignment="Left" ItemsSource="{Binding HevLogLevels}"
+                              SelectedItem="{Binding HevSocks5Tunnel.LogLevel}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,4,0,0">
+                <StackPanel>
+                    <TextBlock Text="CURRENT NETWORK STATE" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding StateSummary}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding StatusMessage}" Margin="0,8,0,0" FontSize="{DynamicResource SmallTextSize}"
+                               Foreground="{DynamicResource GoodBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

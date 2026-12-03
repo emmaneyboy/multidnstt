@@ -1,0 +1,67 @@
+{
+  "_comment": "Example profile with dummy credentials. Import this file from the Profiles page. Never put real provider credentials in a file you share.",
+  "name": "Example Provider (dummy)",
+  "cloneCount": 8,
+  "dnstt": {
+    "domain": "t.example.com",
+    "resolverAddress": "8.8.8.8:53",
+    "publicKey": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "publicKeyFile": ""
+  },
+  "ssh": {
+    "host": "203.0.113.10",
+    "port": 22,
+    "username": "dummy_user",
+    "password": "dummy_password",
+    "privateKeyFile": "",
+    "privateKeyPassphrase": "",
+    "authMode": "password",
+    "hostKeyFingerprint": ""
+  },
+  "cloneOverrides": {
+    "1": {
+      "ssh": {
+        "host": "203.0.113.10",
+        "port": 22,
+        "username": "dummy_clone_1",
+        "password": "dummy_clone_1_password",
+        "authMode": "password"
+      }
+    }
+  },
+  "ports": {
+    "dnsttLocalPortBase": 20000,
+    "cloneSocksPortBase": 30000,
+    "loadBalancerPort": 10808
+  },
+  "loadBalancer": {
+    "strategy": "RoundRobin",
+    "maxConnections": 2048,
+    "connectTimeoutSeconds": 10,
+    "idleTimeoutSeconds": 300,
+    "upstreamRetries": 2
+  },
+  "timeouts": {
+    "connectionTimeoutSeconds": 30,
+    "reconnectIntervalSeconds": 5,
+    "maxBackoffSeconds": 60,
+    "healthIntervalSeconds": 10,
+    "tunnelReadyTimeoutSeconds": 45,
+    "healthFailureThreshold": 2
+  },
+  "network": {
+    "mode": "FullTunnel",
+    "mtu": 1400,
+    "tunnelAddress": "10.66.0.2",
+    "tunnelPrefixLength": 24,
+    "tunnelGateway": "10.66.0.1",
+    "tunnelDnsServers": [ "1.1.1.1", "8.8.8.8" ],
+    "splitRoutes": [],
+    "ipv6": "Block",
+    "verificationAddress": "1.1.1.1",
+    "verificationPort": 443
+  },
+  "hevSocks5Tunnel": {
+    "logLevel": "info"
+  }
+}

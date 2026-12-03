@@ -1,0 +1,59 @@
+<Window x:Class="MultiDnstt.App.Views.JoinProfilesDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Join profiles" Width="540" Height="500" MinWidth="440" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{DynamicResource AppFontFamily}" FontSize="{DynamicResource BodyTextSize}">
+    <Grid x:Name="Form" Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <Label Content="Joined profile name" Target="{Binding ElementName=NameInput}" Padding="0,0,0,4" />
+            <TextBox x:Name="NameInput" Text="Joined profile" />
+            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"
+                       Text="Choose a clone count for at least two profiles. Use 0 to skip a profile. Source clones are copied in order and repeated as needed; resolver lists are copied as fixed addresses in saved order." />
+            <DockPanel Margin="8,12,8,4" LastChildFill="True">
+                <TextBlock DockPanel.Dock="Right" Text="Clones to copy" FontWeight="SemiBold" />
+                <TextBlock Text="Source profile" FontWeight="SemiBold" />
+            </DockPanel>
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0" Padding="0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="SourceRows">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="8,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="100" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="SourceName" Text="{Binding Name}" ToolTip="{Binding Name}"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1" Margin="12,0,0,0" MaxDropDownHeight="240"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=SourceName}"
+                                          ItemsSource="{Binding CloneCounts, RelativeSource={RelativeSource AncestorType=Window}}"
+                                          SelectedItem="{Binding CloneCount, Mode=TwoWay}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Grid.Row="2" Margin="0,12,0,0">
+            <TextBlock x:Name="TotalText" FontWeight="SemiBold" />
+            <TextBlock x:Name="SharedSettingsText" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" />
+            <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource BadBrush}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="Cancel" Style="{StaticResource OutlineButton}" IsCancel="True" Margin="0,0,8,0" />
+                <Button x:Name="JoinButton" Content="Join profiles" IsDefault="True" Click="JoinClick" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

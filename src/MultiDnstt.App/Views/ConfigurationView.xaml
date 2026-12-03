@@ -1,0 +1,243 @@
+<UserControl x:Class="MultiDnstt.App.Views.ConfigurationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:MultiDnstt.App.ViewModels"
+             d:DataContext="{d:DesignInstance Type=vm:ConfigurationViewModel}"
+             mc:Ignorable="d">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" IsEnabled="{Binding IsNotBusy}">
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Configuration" Style="{StaticResource PageTitle}" />
+                    <TextBlock Style="{StaticResource PageSubtitle}"
+                               Text="DNSTT transport, SSH credentials and balancing settings of the active profile. Secrets are stored DPAPI-protected on this machine." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Content="Revert" Command="{Binding ReloadCommand}"
+                            Style="{StaticResource OutlineButton}" Margin="0,0,10,0" />
+                    <Button Content="Validate" Command="{Binding ValidateCommand}"
+                            Style="{StaticResource OutlineButton}" Margin="0,0,10,0" />
+                    <Button Content="Save profile" Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="CLONE COUNT (1–64)" Style="{StaticResource StatLabel}" />
+                            <TextBox Width="80" HorizontalAlignment="Left"
+                                     Text="{Binding CloneCountInput, UpdateSourceTrigger=LostFocus}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="DNSTT AND SSH SETTINGS FOR" Style="{StaticResource StatLabel}" />
+                            <ComboBox Width="180" HorizontalAlignment="Left"
+                                      ItemsSource="{Binding CloneTargets}" DisplayMemberPath="Label"
+                                      SelectedValuePath="Id" SelectedValue="{Binding SelectedClone}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom"
+                                    Visibility="{Binding EditingClone, Converter={StaticResource BoolToVis}}">
+                            <CheckBox Content="Override DNSTT" IsChecked="{Binding UseDnsttOverride}" Margin="16,0,0,0" />
+                            <CheckBox Content="Override SSH" IsChecked="{Binding UseSshOverride}" Margin="16,0,0,0" />
+                        </StackPanel>
+                    </WrapPanel>
+                    <WrapPanel Margin="0,8,0,0" Visibility="{Binding EditingClone, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Server from profile" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox Width="150" ItemsSource="{Binding ServerProfiles}" SelectedItem="{Binding ServerProfile}" />
+                        <Button Content="Copy server settings" Command="{Binding CopyServerCommand}" Margin="8,0,0,0"
+                                ToolTip="Copy that profile's DNSTT settings, resolver and SSH credentials into just this clone."
+                                Style="{StaticResource OutlineButton}" />
+                        <Button Content="Save and start selected" Command="{Binding SaveAndStartCommand}" Margin="8,0,0,0"
+                                ToolTip="During an active connection, use this clone's edited settings immediately." />
+                    </WrapPanel>
+                    <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource SmallTextSize}" Foreground="{DynamicResource WarnBrush}"
+                               TextWrapping="Wrap" Text="{Binding ValidationText}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                     <TextBlock Text="DNSTT UDP RESOLVERS FOR ALL CLONES" Style="{StaticResource StatLabel}" />
+                     <TextBlock Text="Resolver assignment" Style="{StaticResource FieldLabel}" />
+                     <ComboBox Width="150" HorizontalAlignment="Left" ItemsSource="{Binding ResolverAssignmentModes}"
+                               SelectedItem="{Binding ResolverAssignment}" />
+                    <TextBlock Text="Manual uses the resolver settings below. Evenly follows the list order; Randomly shuffles it at connect. Save and reconnect to change the assignment mode."
+                               FontSize="{DynamicResource SmallTextSize}" Foreground="{DynamicResource MutedTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <StackPanel Visibility="{Binding UsesResolverList, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Resolver list" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding ResolverAddressesInput, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="120" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                         <TextBlock Text="Enter host:port addresses, one per line or comma-separated. Saved list edits apply on reconnect."
+                                    FontSize="{DynamicResource SmallTextSize}" Foreground="{DynamicResource MutedTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- DNSTT transport -->
+                <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="DNSTT TRANSPORT" Style="{StaticResource StatLabel}" Margin="0,0,0,6" />
+
+                        <TextBlock Text="Domain (DOMAIN)" Style="{StaticResource FieldLabel}" />
+                        <TextBox IsEnabled="{Binding CanEditDnstt}" Text="{Binding DnsttEditor.Domain, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <StackPanel Visibility="{Binding UsesManualResolvers, Converter={StaticResource BoolToVis}}">
+                             <TextBlock Text="UDP resolver address" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding EditorResolverAddress, UpdateSourceTrigger=PropertyChanged}" />
+                             <TextBlock Text="Use host:port, for example 8.8.8.8:53 or [2001:4860:4860::8888]:53."
+                                       FontSize="{DynamicResource CaptionTextSize}" Foreground="{DynamicResource MutedTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            <Button Content="Apply resolver to all clones" Command="{Binding ApplyResolverToAllCommand}"
+                                    HorizontalAlignment="Left" Margin="0,8,0,0" Style="{StaticResource OutlineButton}"
+                                     ToolTip="Copy the UDP resolver address. Each clone keeps its server, keys and SSH credentials." />
+                        </StackPanel>
+
+                        <TextBlock Text="Server public key (64 hex)" Style="{StaticResource FieldLabel}" />
+                        <TextBox IsEnabled="{Binding CanEditDnstt}" Text="{Binding DnsttEditor.PublicKey, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Text="Public key file (-pubkey-file)" Style="{StaticResource FieldLabel}" />
+                        <TextBox IsEnabled="{Binding CanEditDnstt}" Text="{Binding DnsttEditor.PublicKeyFile, UpdateSourceTrigger=PropertyChanged}" />
+
+                    </StackPanel>
+                </Border>
+
+                <!-- SSH session -->
+                <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <StackPanel IsEnabled="{Binding CanEditSsh}">
+                        <TextBlock Text="SSH SESSION (one independent session per clone)" Style="{StaticResource StatLabel}" Margin="0,0,0,6" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Provider's SSH target host / IP" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding SshEditor.Host, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding SshEditor.Port, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="The DNSTT server must already forward to this SSH target."
+                                   FontSize="{DynamicResource CaptionTextSize}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="SSH host-key fingerprint (SHA256, optional)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding SshEditor.HostKeyFingerprint, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Text="Username" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding SshEditor.Username, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Text="Authentication" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding AuthModes}" SelectedItem="{Binding SshEditor.AuthMode}" />
+
+                        <TextBlock Text="Password (leave empty to keep the stored one)" Style="{StaticResource FieldLabel}" />
+                        <PasswordBox x:Name="PasswordInput" PasswordChanged="OnPasswordChanged" />
+
+                        <TextBlock Text="Private key file" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding SshEditor.PrivateKeyFile, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Text="Key passphrase (leave empty to keep the stored one)" Style="{StaticResource FieldLabel}" />
+                        <PasswordBox x:Name="PassphraseInput" PasswordChanged="OnPasswordChanged" />
+
+                        <TextBlock Text="Keep-alive (seconds)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding SshEditor.KeepAliveSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- clones and ports -->
+                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="CLONES AND PORTS" Style="{StaticResource StatLabel}" Margin="0,0,0,6" />
+                        <TextBlock Text="Load balancer strategy" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding Strategies}" SelectedItem="{Binding Draft.LoadBalancer.Strategy}" />
+                        <TextBlock Text="Local SOCKS5 handshake timeout (s)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.LoadBalancer.ConnectTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="dnstt local port base" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding Draft.Ports.DnsttLocalPortBase, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="clone SOCKS5 port base" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding Draft.Ports.CloneSocksPortBase, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="LB port (fixed)" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding Draft.Ports.LoadBalancerPort, UpdateSourceTrigger=PropertyChanged}"
+                                         IsReadOnly="True" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="max connections" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding Draft.LoadBalancer.MaxConnections, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="upstream retries / idle timeout (s)" Style="{StaticResource FieldLabel}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox Width="70" Text="{Binding Draft.LoadBalancer.UpstreamRetries, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox Width="70" Margin="8,0,0,0"
+                                             Text="{Binding Draft.LoadBalancer.IdleTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- timeouts -->
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="TIMEOUTS AND RETRIES" Style="{StaticResource StatLabel}" Margin="0,0,0,6" />
+                        <TextBlock Text="connection timeout (s)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.Timeouts.ConnectionTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="reconnect interval (s, exponential backoff up to max)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.Timeouts.ReconnectIntervalSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="max backoff (s)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.Timeouts.MaxBackoffSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="health check interval (s)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.Timeouts.HealthIntervalSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="consecutive health failures before restart" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.Timeouts.HealthFailureThreshold, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="tunnel ready timeout (s)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Draft.Timeouts.TunnelReadyTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <TextBlock Margin="0,4,0,20" FontSize="{DynamicResource SmallTextSize}" Foreground="{DynamicResource GoodBrush}"
+                       Text="{Binding StatusMessage}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

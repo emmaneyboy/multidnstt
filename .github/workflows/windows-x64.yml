@@ -1,0 +1,63 @@
+name: Windows x64 build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore MultiDnstt.sln
+
+      - name: Build
+        run: dotnet build MultiDnstt.sln -c Debug --no-restore -p:ContinuousIntegrationBuild=true
+
+      - name: Test
+        run: dotnet test MultiDnstt.sln -c Debug --no-build --no-restore --logger "trx;LogFileName=test-results.trx"
+
+      - name: Publish self-contained win-x64
+        run: >
+          dotnet publish src/MultiDnstt.App/MultiDnstt.App.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=false
+          --output publish
+
+      - name: Verify release files
+        shell: pwsh
+        run: |
+          $files = 'MultiDnstt.exe', 'coreclr.dll', 'PresentationFramework.dll', 'bin/dnstt-client.exe',
+            'bin/hev-socks5-tunnel.exe', 'bin/wintun.dll', 'examples/profile.example.json', 'docs/TROUBLESHOOTING.md'
+          foreach ($file in $files) {
+            if (-not (Test-Path -LiteralPath "publish/$file" -PathType Leaf)) { throw "Missing publish/$file" }
+          }
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/TestResults/*.trx'
+          if-no-files-found: ignore
+
+      - name: Upload self-contained build
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiDnstt-win-x64
+          path: publish/
+          if-no-files-found: error

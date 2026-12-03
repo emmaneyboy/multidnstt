@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MultiDnstt.App</RootNamespace>
+    <AssemblyName>MultiDnstt</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>Multi-Clone SlowDNS Desktop Client</AssemblyTitle>
+    <Description>Multi-clone UDP DNSTT + SSH desktop client with SOCKS5 load balancing, hev-socks5-tunnel and Wintun.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MaterialDesignThemes" Version="5.4.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MultiDnstt.Core\MultiDnstt.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\bin\dnstt-client.exe;..\..\bin\hev-socks5-tunnel.exe;..\..\bin\wintun.dll"
+          Link="bin\%(Filename)%(Extension)" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="IfDifferent" />
+    <None Include="..\..\examples\profile.example.json" Link="examples\profile.example.json"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\docs\TROUBLESHOOTING.md" Link="docs\TROUBLESHOOTING.md"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="RemoveObsoleteBuildBinary" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(OutDir)' != ''">
+    <Delete Files="$(OutDir)bin\tun2socks.exe" />
+  </Target>
+
+  <Target Name="RemoveObsoletePublishBinary" AfterTargets="Publish" Condition="'$(PublishDir)' != ''">
+    <Delete Files="$(PublishDir)bin\tun2socks.exe" />
+  </Target>
+
+</Project>

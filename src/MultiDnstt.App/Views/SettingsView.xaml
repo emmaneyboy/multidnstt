@@ -1,0 +1,195 @@
+<UserControl x:Class="MultiDnstt.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:vm="clr-namespace:MultiDnstt.App.ViewModels"
+             d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+             mc:Ignorable="d">
+    <UserControl.Resources>
+        <Style x:Key="SettingsMessage" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="ThemeColorEditor">
+            <StackPanel Width="174" Margin="0,0,16,4">
+                <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" />
+                <DockPanel>
+                    <ToggleButton x:Name="SwatchButton" DockPanel.Dock="Left"
+                                  Style="{StaticResource OutlineButton}" Padding="5" Margin="0,0,8,0"
+                                  AutomationProperties.Name="{Binding Label, StringFormat='Choose {0}'}"
+                                  ToolTip="{Binding Label}">
+                        <Border Width="22" Height="16" Background="{Binding Swatch}"
+                                BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" />
+                    </ToggleButton>
+                    <TextBox Text="{Binding Hex, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="{Binding Label}" VerticalContentAlignment="Center" />
+                </DockPanel>
+                <Popup IsOpen="{Binding IsChecked, ElementName=SwatchButton, Mode=TwoWay}"
+                       PlacementTarget="{Binding ElementName=SwatchButton}" Placement="Bottom" StaysOpen="False">
+                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+                            BorderThickness="1" Padding="10">
+                        <materialDesign:ColorPicker Width="228" Height="156" Color="{Binding Color, Mode=TwoWay}"
+                                                    AutomationProperties.Name="{Binding Label}" />
+                    </Border>
+                </Popup>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Appearance, application preferences and the location of the external binaries." />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                <Button Content="Reset" Command="{Binding ResetCommand}"
+                        Style="{StaticResource OutlineButton}" Margin="0,0,10,0" />
+                <Button Content="Save settings" Command="{Binding SaveCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1">
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource SettingsMessage}" Foreground="{DynamicResource GoodBrush}" />
+            <TextBlock Text="{Binding Appearance.ValidationMessage}" Style="{StaticResource SettingsMessage}" Foreground="{DynamicResource BadBrush}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="APPEARANCE" Style="{StaticResource StatLabel}" />
+                        <TextBlock Text="System follows Windows. Appearance changes take effect when you save."
+                                   Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+                        <WrapPanel>
+                            <StackPanel MinWidth="112" Margin="0,0,16,8">
+                                <TextBlock Text="Theme" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Appearance.Themes}" SelectedItem="{Binding Appearance.Theme}"
+                                          AutomationProperties.Name="Theme" />
+                            </StackPanel>
+                            <StackPanel Width="208" Margin="0,0,16,8">
+                                <TextBlock Text="Interface font" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Appearance.FontFamilies}" SelectedItem="{Binding Appearance.FontFamily}"
+                                          MaxDropDownHeight="240" AutomationProperties.Name="Interface font" />
+                            </StackPanel>
+                            <StackPanel Width="208" Margin="0,0,16,8">
+                                <TextBlock Text="Logs and technical font" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Appearance.FontFamilies}" SelectedItem="{Binding Appearance.TechnicalFontFamily}"
+                                          MaxDropDownHeight="240" AutomationProperties.Name="Logs and technical font" />
+                            </StackPanel>
+                            <StackPanel MinWidth="100" Margin="0,0,0,8">
+                                <TextBlock Text="Text size" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Appearance.TextScales}" SelectedItem="{Binding Appearance.TextScale}"
+                                          ItemStringFormat="{}{0}%" AutomationProperties.Name="Text size" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <StackPanel Visibility="{Binding Appearance.IsCustom, Converter={StaticResource BoolToVis}}">
+                            <WrapPanel>
+                                <StackPanel MinWidth="112" Margin="0,0,16,8">
+                                    <TextBlock Text="Base palette" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox ItemsSource="{Binding Appearance.CustomBases}" SelectedItem="{Binding Appearance.CustomBase}"
+                                              AutomationProperties.Name="Base palette" />
+                                </StackPanel>
+                                <Button Content="Reset custom colors" Command="{Binding Appearance.ResetColorsCommand}"
+                                        Style="{StaticResource OutlineButton}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                            </WrapPanel>
+                            <TextBlock Text="Choose a color swatch or enter a hex color (#RRGGBB). Leave a field blank to use its base color."
+                                       Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Appearance.Colors}" ItemTemplate="{StaticResource ThemeColorEditor}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                        <Button Content="Restore appearance defaults" Command="{Binding RestoreAppearanceCommand}"
+                                Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="APPLICATION" Style="{StaticResource StatLabel}" Margin="0,0,0,6" />
+                            <CheckBox Content="Connect automatically on start" IsChecked="{Binding Draft.AutoConnectOnStart}" Margin="0,6,0,0" />
+                            <CheckBox Content="Show debug level logs in the GUI" IsChecked="{Binding Draft.ShowDebugLogs}" Margin="0,8,0,0" />
+                            <TextBlock Text="Log retention (days, 1–90)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Width="100" HorizontalContentAlignment="Left"
+                                     Text="{Binding Draft.LogRetentionDays, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="Max in-memory log entries (500–50000)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Width="140" HorizontalContentAlignment="Left"
+                                     Text="{Binding Draft.MaxLogEntries, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="EXTERNAL BINARIES" Style="{StaticResource StatLabel}" Margin="0,0,0,6" />
+                            <TextBlock Text="Binary search path (empty = app bin folder)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Draft.BinariesPath, UpdateSourceTrigger=PropertyChanged}" />
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button Content="Detect binaries" Command="{Binding DetectBinariesCommand}"
+                                        Style="{StaticResource OutlineButton}" Margin="0,0,8,4" />
+                                <Button Content="Open config folder" Command="{Binding OpenConfigFolderCommand}"
+                                        Style="{StaticResource OutlineButton}" Margin="0,0,0,4" />
+                            </WrapPanel>
+                            <Border Background="{DynamicResource PanelAltBrush}" CornerRadius="4" Padding="10" Margin="0,8,0,0">
+                                <TextBlock FontFamily="{DynamicResource TechnicalFontFamily}" FontSize="{DynamicResource SmallTextSize}"
+                                           TextWrapping="Wrap" Text="{Binding BinariesStatus}" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Style="{StaticResource CardBorder}" Margin="0,4,0,0">
+                    <StackPanel>
+                        <TextBlock Text="DIRECTORIES" Style="{StaticResource StatLabel}" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Configuration" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,12,4" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" FontFamily="{DynamicResource TechnicalFontFamily}"
+                                       Text="{Binding RootDirectory}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <TextBlock Grid.Row="1" Text="Profiles" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,12,4" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" FontFamily="{DynamicResource TechnicalFontFamily}"
+                                       Text="{Binding ProfilesDirectory}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <TextBlock Grid.Row="2" Text="Logs" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,12,0" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" FontFamily="{DynamicResource TechnicalFontFamily}"
+                                       Text="{Binding LogDirectory}" TextWrapping="Wrap" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
